@@ -27,8 +27,6 @@ test-results/
 supabase/.temp/
 
 # Documents internes : jamais dans le dépôt public
-CLAUDE.md
-.claude/
 requirements.md
 *.xlsx
 *.pdf
@@ -43,3 +41,8 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Fichiers d'assistants générés automatiquement par Next.js (next dev)
+AGENTS.md
+.pnp
+.pnp.*

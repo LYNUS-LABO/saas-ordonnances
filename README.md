@@ -19,3 +19,31 @@ Application web multi-cliniques de rédaction, d'impression et de vérification 
 
 - Aucun secret dans le dépôt : variables d'environnement uniquement (`.env*` est ignoré).
 - Données fictives uniquement hors production (seeds, tests, captures).
+
+## Démarrer
+
+Prérequis : Node.js 22 (voir `.nvmrc`) et npm.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Commande               | Rôle                               |
+| ---------------------- | ---------------------------------- |
+| `npm run lint`         | ESLint                             |
+| `npm run typecheck`    | Vérification des types TypeScript  |
+| `npm run format`       | Formate le code avec Prettier      |
+| `npm run format:check` | Vérifie le formatage sans modifier |
+| `npm run build`        | Build de production                |
+
+## Arborescence
+
+| Dossier      | Contenu                                                                       |
+| ------------ | ----------------------------------------------------------------------------- |
+| `app/`       | Pages, layouts et Route Handlers (Next.js App Router)                         |
+| `server/`    | Logique métier côté serveur : Server Actions, schémas Zod, permissions, audit |
+| `lib/infra/` | Seul endroit pour le code propre à Vercel ou à Supabase                       |
+| `prisma/`    | Schéma et migrations Prisma                                                   |
+| `tests/`     | Tests unitaires et tests d'isolation entre cliniques                          |
+| `public/`    | Fichiers statiques                                                            |
