@@ -10,6 +10,9 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
+# Client Prisma généré (recréé par `npm run db:generate`)
+lib/generated/
+
 # Tests et couverture
 coverage/
 playwright-report/

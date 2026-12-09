@@ -8,7 +8,15 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Désactive les règles ESLint qui entrent en conflit avec Prettier (à garder en dernier).
   prettier,
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "coverage/**",
+    "next-env.d.ts",
+    // Code généré par `prisma generate`, non versionné.
+    "lib/generated/**",
+  ]),
 ]);
 
 export default eslintConfig;
