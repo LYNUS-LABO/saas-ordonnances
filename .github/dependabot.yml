@@ -1,0 +1,45 @@
+# Mises à jour automatiques des dépendances (T006).
+# Dependabot ouvre des PR vers `dev` ; elles passent par la même CI que le reste.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Africa/Porto-Novo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    groups:
+      # Next.js, React et leur configuration ESLint doivent évoluer ensemble.
+      nextjs-react:
+        patterns:
+          ["next", "react", "react-dom", "eslint-config-next", "@types/react", "@types/react-dom"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*", "prettier-plugin-tailwindcss"]
+      lint-format:
+        patterns: ["eslint", "eslint-*", "@eslint/*", "prettier"]
+      tests:
+        patterns: ["vitest", "@vitest/*"]
+      # Le reste : toutes les mises à jour mineures et correctifs dans une seule PR.
+      minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Africa/Porto-Novo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns: ["*"]

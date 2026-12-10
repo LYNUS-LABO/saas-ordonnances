@@ -1,6 +1,14 @@
-# CI minimale (T002) : vérifie que le projet s'installe, passe le lint, les types,
-# le formatage et se construit. T006 ajoutera tests, tests d'isolation,
-# audit des dépendances et détection de secrets.
+# CI du projet.
+#   T002 (Uriel) : lint, types, formatage, build.
+#   T006 (SecOps) : tests, audit des dépendances, détection de secrets,
+#                   garde-fou d'isolation entre cliniques (RLS).
+#
+# Règles de sécurité de ce fichier :
+#   - déclencheur `pull_request` uniquement (jamais `pull_request_target`) ;
+#   - aucun secret : la base de test est un PostgreSQL jetable, créé dans le job ;
+#   - droits par job, en lecture seule (`permissions: {}` par défaut) ;
+#   - chaque action externe est épinglée sur son commit complet (SHA) ;
+#   - toute modification de ce dossier doit être validée par le CODEOWNER (.github/CODEOWNERS).
 name: CI
 
 on:
@@ -9,8 +17,8 @@ on:
   push:
     branches: [dev, main]
 
-permissions:
-  contents: read
+# Aucun droit par défaut : chaque job déclare ce dont il a besoin.
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -21,9 +29,13 @@ jobs:
     name: Lint, types, formatage, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -32,3 +44,120 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run build
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test
+
+  audit-dependances:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Lit package-lock.json : pas besoin d'installer les dépendances.
+      # Échoue si une faille de niveau « high » ou « critical » est connue.
+      - run: npm audit --audit-level=high
+
+  secrets:
+    name: Détection de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # Empreinte SHA-256 officielle de l'archive (gitleaks_8.30.1_checksums.txt).
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historique complet : on cherche aussi les secrets déjà supprimés
+          persist-credentials: false
+      # CLI open source, sans licence (l'action officielle en demande une pour les organisations).
+      - name: Installer gitleaks (vérifié par empreinte)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          rm -f gitleaks gitleaks.tar.gz
+          gitleaks version
+      - name: Rechercher des secrets dans tout l'historique
+        run: gitleaks git --redact --verbose --no-banner --exit-code 1 .
+
+  isolation:
+    name: Isolation entre cliniques (RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # Base jetable, créée dans le job puis détruite avec lui : ces identifiants
+      # n'ont aucune valeur et ne donnent accès à rien d'autre (pas de secret Supabase).
+      ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
+    services:
+      postgres:
+        # Même moteur que Supabase (PostgreSQL), épinglé sur son empreinte.
+        image: postgres:17-alpine@sha256:97697239e419c6963e969536e02dcd74dc85381ec69e4725bfefeb37e3927227
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ordonnances_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ordonnances_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Prouve que le garde-fou fonctionne : il doit échouer sur une table sans RLS.
+      - name: Auto-test du script d'audit RLS
+        run: bash tests/isolation/audit-rls.selftest.sh
+
+      # Étapes ci-dessous : actives seulement quand Prisma sera en place (tâche T003).
+      - name: Installer Node.js
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Installer les dépendances
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        run: npm ci
+      - name: Appliquer les migrations Prisma sur la base jetable
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        run: npx --no-install prisma migrate deploy
+
+      # Échoue si une table de `public` n'a pas le RLS activé ET forcé (même commande que `npm run test:isolation`).
+      # Les vrais scénarios « la clinique A ne lit pas la clinique B » arriveront avec T013.
+      - name: Auditer le RLS
+        run: bash tests/isolation/audit-rls.sh

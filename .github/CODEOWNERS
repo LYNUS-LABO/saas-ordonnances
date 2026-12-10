@@ -1,0 +1,3 @@
+# Toute modification de la CI, de Dependabot ou de ce fichier doit être validée par le SecOps.
+# (Nécessite la règle « Require review from Code Owners » dans la protection des branches.)
+/.github/ @MourchidFOLARIN
