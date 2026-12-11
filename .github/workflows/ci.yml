@@ -121,6 +121,7 @@ jobs:
       # n'ont aucune valeur et ne donnent accès à rien d'autre (pas de secret Supabase).
       ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
     services:
       postgres:
         # Même moteur que Supabase (PostgreSQL), épinglé sur son empreinte.
