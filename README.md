@@ -57,6 +57,38 @@ La CI n'utilise aucun secret : la base de test est créée dans le job et détru
 
 **Réglage GitHub à faire (administrateur du dépôt)** : pour que ces contrôles bloquent vraiment la fusion, aller dans _Settings → Branches_ (ou _Rules → Rulesets_), et pour **`dev` et `main`** : cocher _Require status checks to pass before merging_, puis ajouter les 5 jobs ci-dessus comme _required checks_. Cocher aussi _Require review from Code Owners_ : `.github/CODEOWNERS` réserve les modifications de `.github/` au SecOps.
 
+## Base de données
+
+PostgreSQL local via Supabase (CLI) et migrations Prisma.
+
+Prérequis : Docker (Docker Desktop) pour démarrer Supabase en local.
+
+```bash
+cp .env.example .env   # puis ajuster si besoin
+npm run db:start       # PostgreSQL 54322 + pooler 54329
+npm run db:deploy      # applique les migrations existantes
+npm run db:generate    # génère le client Prisma (lib/generated, non versionné)
+```
+
+| Commande              | Rôle                                                   |
+| --------------------- | ------------------------------------------------------ |
+| `npm run db:start`    | Démarre Supabase local                                 |
+| `npm run db:stop`     | Arrête Supabase local                                  |
+| `npm run db:status`   | Affiche l'état et les URLs des services                |
+| `npm run db:migrate`  | Crée et applique une migration en développement        |
+| `npm run db:deploy`   | Applique les migrations (CI, production)               |
+| `npm run db:generate` | Génère le client Prisma                                |
+| `npm run db:studio`   | Ouvre Prisma Studio                                    |
+| `npm run db:reset`    | Réinitialise la base locale puis rejoue les migrations |
+
+Deux connexions sont utilisées :
+
+- `DIRECT_URL` (port 54322) : migrations et commandes d'administration Prisma.
+- `DATABASE_URL` (port 54329, pooler PgBouncer) : Prisma Client à l'exécution.
+
+Le client applicatif est exposé par `lib/prisma.ts`. Il ne doit être importé que
+depuis du code serveur.
+
 ## Arborescence
 
 | Dossier      | Contenu                                                                       |

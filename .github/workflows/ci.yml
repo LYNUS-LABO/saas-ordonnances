@@ -40,6 +40,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Client Prisma non versionné : à générer avant le typecheck et le build.
+      - run: npm run db:generate
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
@@ -119,6 +121,7 @@ jobs:
       # n'ont aucune valeur et ne donnent accès à rien d'autre (pas de secret Supabase).
       ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
     services:
       postgres:
         # Même moteur que Supabase (PostgreSQL), épinglé sur son empreinte.
