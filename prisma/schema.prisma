@@ -7,13 +7,137 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Clinique cliente du SaaS. Table fondatrice : elle sera enrichie avec les
-/// besoins métier (paramètres, praticiens, ordonnances...).
-model Clinic {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+// Conventions (requirements §10.3, règles 5 et 10) :
+// - identifiants UUID générés par PostgreSQL (gen_random_uuid) ;
+// - tables et colonnes en snake_case (@@map / @map) ;
+// - dates en UTC avec fuseau (timestamptz) ;
+// - RLS activée et forcée sur chaque table (voir la migration) ; les policies
+//   par clinic_id sont ajoutées par T011.
 
+/// Rôles fixes du MVP (requirements §4). Cumulables : un membre peut en avoir plusieurs.
+enum MembershipRole {
+  administration
+  medecin_chef
+  medecin
+  secretariat
+
+  @@map("membership_role")
+}
+
+/// État d'un membre dans une clinique. Pas de suppression : on désactive.
+enum MembershipStatus {
+  invited
+  active
+  disabled
+
+  @@map("membership_status")
+}
+
+/// État de l'offre d'une clinique.
+enum PlanStatus {
+  active
+  trialing
+  expired
+
+  @@map("plan_status")
+}
+
+/// Format d'impression des ordonnances (F11).
+enum PrintFormat {
+  A5
+  A4
+
+  @@map("print_format")
+}
+
+/// Offres du SaaS (Gratuit, Standard…). Table commune à toutes les cliniques.
+/// Une limite à null signifie « sans limite ».
+model Plan {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String   @unique
+  name        String
+  maxUsers    Int?     @map("max_users")
+  maxProducts Int?     @map("max_products")
+  maxRxMonth  Int?     @map("max_rx_month")
+  maxRxDay    Int?     @map("max_rx_day")
+  /// Prix en francs CFA (XOF), entier. Null tant que le prix n'est pas fixé (Q12).
+  priceMonth  Int?     @map("price_month")
+  priceYear   Int?     @map("price_year")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinics Clinic[]
+
+  @@map("plans")
+}
+
+/// Clinique cliente du SaaS (le « tenant »). Son id sert de clinic_id partout ailleurs.
+model Clinic {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  /// Spécialité facultative : l'app est générique.
+  specialty     String?
+  address       String?
+  phone         String?
+  email         String?
+  city          String
+  logoPath      String?     @map("logo_path")
+  footerNote    String?     @map("footer_note")
+  printFormat   PrintFormat @default(A5) @map("print_format")
+  planId        String      @map("plan_id") @db.Uuid
+  planStatus    PlanStatus  @default(active) @map("plan_status")
+  trialEndsAt   DateTime?   @map("trial_ends_at") @db.Timestamptz(3)
+  dpaVersion    String?     @map("dpa_version")
+  dpaAcceptedAt DateTime?   @map("dpa_accepted_at") @db.Timestamptz(3)
+  suspendedAt   DateTime?   @map("suspended_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  plan        Plan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  memberships Membership[]
+
+  @@index([planId])
   @@map("clinics")
+}
+
+/// Personne qui se connecte. Pas de clinic_id : une personne peut appartenir à
+/// plusieurs cliniques (voir memberships).
+/// Les champs id, name, email, emailVerified, image, createdAt, updatedAt et
+/// twoFactorEnabled suivent le schéma attendu par Better Auth (T020, T029) :
+/// ne pas les renommer côté Prisma.
+model User {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false) @map("email_verified")
+  image            String?
+  /// Titre affiché sur l'ordonnance (Dr, Pr…).
+  title            String?
+  /// Numéro d'inscription à l'Ordre (médecins).
+  orderNumber      String?  @map("order_number")
+  twoFactorEnabled Boolean  @default(false) @map("two_factor_enabled")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+/// Lien entre une personne et une clinique, avec ses rôles dans cette clinique.
+model Membership {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clinicId  String           @map("clinic_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  roles     MembershipRole[]
+  status    MembershipStatus @default(invited)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, userId])
+  @@index([userId])
+  @@map("memberships")
 }
