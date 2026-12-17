@@ -29,29 +29,30 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-| Commande                 | Rôle                                                    |
-| ------------------------ | ------------------------------------------------------- |
-| `npm run lint`           | ESLint                                                  |
-| `npm run typecheck`      | Vérification des types TypeScript                       |
-| `npm run format`         | Formate le code avec Prettier                           |
-| `npm run format:check`   | Vérifie le formatage sans modifier                      |
-| `npm run build`          | Build de production                                     |
-| `npm run test`           | Tests unitaires (Vitest)                                |
-| `npm run test:watch`     | Tests en continu pendant le dev                         |
-| `npm run test:isolation` | Audit RLS d'une base PostgreSQL (`DATABASE_URL` requis) |
-| `npm run audit:deps`     | `npm audit` (échoue dès « high »)                       |
+| Commande                      | Rôle                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `npm run lint`                | ESLint                                                                  |
+| `npm run typecheck`           | Vérification des types TypeScript                                       |
+| `npm run format`              | Formate le code avec Prettier                                           |
+| `npm run format:check`        | Vérifie le formatage sans modifier                                      |
+| `npm run build`               | Build de production                                                     |
+| `npm run test`                | Tests unitaires (Vitest)                                                |
+| `npm run test:watch`          | Tests en continu pendant le dev                                         |
+| `npm run test:isolation`      | Audit RLS d'une base PostgreSQL (`DATABASE_URL` requis)                 |
+| `npm run test:isolation:t011` | Vérifie l'isolation RLS avec un rôle applicatif (`DATABASE_URL` requis) |
+| `npm run audit:deps`          | `npm audit` (échoue dès « high »)                                       |
 
 ## Intégration continue (CI)
 
 Le fichier `.github/workflows/ci.yml` s'exécute à chaque pull request vers `dev` ou `main`, et à chaque push sur ces branches. Il contient 5 jobs :
 
-| Job (nom affiché dans GitHub)     | Ce qu'il vérifie                                                                                                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Lint, types, formatage, build`   | ESLint, TypeScript, Prettier et `next build`                                                                                                                          |
-| `Tests`                           | Tests unitaires Vitest (`npm run test`)                                                                                                                               |
-| `Audit des dépendances`           | `npm audit --audit-level=high` : bloque si une faille « high » ou « critical » est connue                                                                             |
-| `Détection de secrets (gitleaks)` | Recherche de secrets dans tout l'historique Git                                                                                                                       |
-| `Isolation entre cliniques (RLS)` | PostgreSQL jetable + audit : chaque table de `public` doit avoir le RLS activé **et** forcé. Les migrations Prisma s'appliquent dès que `prisma/schema.prisma` existe |
+| Job (nom affiché dans GitHub)     | Ce qu'il vérifie                                                                                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Lint, types, formatage, build`   | ESLint, TypeScript, Prettier et `next build`                                                                                                                                                                                 |
+| `Tests`                           | Tests unitaires Vitest (`npm run test`)                                                                                                                                                                                      |
+| `Audit des dépendances`           | `npm audit --audit-level=high` : bloque si une faille « high » ou « critical » est connue                                                                                                                                    |
+| `Détection de secrets (gitleaks)` | Recherche de secrets dans tout l'historique Git                                                                                                                                                                              |
+| `Isolation entre cliniques (RLS)` | PostgreSQL jetable + audit : chaque table de `public` doit avoir le RLS activé **et** forcé. Les migrations Prisma s'appliquent dès que `prisma/schema.prisma` existe, puis T011 vérifie l'isolation avec un rôle applicatif |
 
 La CI n'utilise aucun secret : la base de test est créée dans le job et détruite avec lui. Les actions GitHub sont épinglées sur leur commit (SHA), et Dependabot propose chaque semaine leur mise à jour, ainsi que celle des dépendances npm, via une PR vers `dev`.
 

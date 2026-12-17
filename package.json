@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:isolation": "bash tests/isolation/audit-rls.sh",
+    "test:isolation:t011": "bash tests/isolation/rls-t011.sh",
     "audit:deps": "npm audit --audit-level=high",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
