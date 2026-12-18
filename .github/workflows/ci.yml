@@ -2,6 +2,7 @@
 #   T002 (Uriel) : lint, types, formatage, build.
 #   T006 (SecOps) : tests, audit des dépendances, détection de secrets,
 #                   garde-fou d'isolation entre cliniques (RLS).
+#   T019 (SecOps) : migrations Prisma en tant que `migrator` (pas superutilisateur).
 #
 # Règles de sécurité de ce fichier :
 #   - déclencheur `pull_request` uniquement (jamais `pull_request_target`) ;
@@ -120,8 +121,9 @@ jobs:
       # Base jetable, créée dans le job puis détruite avec lui : ces identifiants
       # n'ont aucune valeur et ne donnent accès à rien d'autre (pas de secret Supabase).
       ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ordonnances_test
+      # migrate deploy et audits : connexion `migrator` (T019), jamais le superutilisateur.
+      DATABASE_URL: postgresql://migrator:migrator@localhost:5432/ordonnances_test
+      DIRECT_URL: postgresql://migrator:migrator@localhost:5432/ordonnances_test
     services:
       postgres:
         # Même moteur que Supabase (PostgreSQL), épinglé sur son empreinte.
@@ -156,11 +158,19 @@ jobs:
       - name: Installer les dépendances
         if: ${{ hashFiles('prisma/schema.prisma') != '' }}
         run: npm ci
-      - name: Appliquer les migrations Prisma sur la base jetable
+      # T019 : rôles techniques + default privileges SELECT, avant migrate en migrator.
+      - name: Créer les rôles migrator / app_user / app_auth
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        run: T019_CI=1 bash tests/isolation/setup-roles.sh
+      - name: Appliquer les migrations Prisma en tant que migrator
         if: ${{ hashFiles('prisma/schema.prisma') != '' }}
         run: npx --no-install prisma migrate deploy
 
       # Échoue si une table de `public` n'a pas le RLS activé ET forcé (même commande que `npm run test:isolation`).
-      # Les vrais scénarios « la clinique A ne lit pas la clinique B » arriveront avec T013.
+      # Les scénarios « clinique A ne lit pas clinique B » : T011 / T013.
       - name: Auditer le RLS
         run: bash tests/isolation/audit-rls.sh
+      # T019 : app_user ne doit pas avoir d'écriture implicite (SELECT seul par défaut).
+      - name: Auditer les privilèges de app_user
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        run: bash tests/isolation/audit-app-user-privs.sh

@@ -1,3 +1,5 @@
 # Toute modification de la CI, de Dependabot ou de ce fichier doit être validée par le SecOps (Mourchid) ou le lead (Uriel).
 # (Nécessite la règle « Require review from Code Owners » dans la protection des branches.)
+# T019 : les migrations SQL (RLS, rôles) passent par la même revue.
 /.github/ @MourchidFOLARIN @Jacky601
+/prisma/migrations/ @MourchidFOLARIN @Jacky601
