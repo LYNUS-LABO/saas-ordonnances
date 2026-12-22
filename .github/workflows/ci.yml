@@ -167,9 +167,14 @@ jobs:
         run: npx --no-install prisma migrate deploy
 
       # Échoue si une table de `public` n'a pas le RLS activé ET forcé (même commande que `npm run test:isolation`).
-      # Les scénarios « clinique A ne lit pas clinique B » : T011 / T013.
       - name: Auditer le RLS
         run: bash tests/isolation/audit-rls.sh
+
+      # T011 : vérifie l'isolation entre deux cliniques avec un rôle applicatif réel.
+      # Les scénarios complets (rôles, écritures) arriveront avec T013.
+      - name: Vérifier l'isolation RLS avec un rôle applicatif (T011)
+        if: ${{ hashFiles('prisma/schema.prisma') != '' }}
+        run: bash tests/isolation/rls-t011.sh
       # T019 : app_user ne doit pas avoir d'écriture implicite (SELECT seul par défaut).
       - name: Auditer les privilèges de app_user
         if: ${{ hashFiles('prisma/schema.prisma') != '' }}

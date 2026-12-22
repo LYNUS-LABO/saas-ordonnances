@@ -39,6 +39,7 @@ npm run dev        # http://localhost:3000
 | `npm run test`                 | Tests unitaires (Vitest)                                                    |
 | `npm run test:watch`           | Tests en continu pendant le dev                                             |
 | `npm run test:isolation`       | Audit RLS d'une base PostgreSQL (`DATABASE_URL` requis)                     |
+| `npm run test:isolation:t011`  | Vérifie l'isolation RLS avec un rôle applicatif (`DATABASE_URL` requis)     |
 | `npm run test:isolation:privs` | Vérifie que `app_user` n'a pas de droits d'écriture (`DATABASE_URL` requis) |
 | `npm run db:roles`             | Crée `migrator` / `app_user` / `app_auth` (`ADMIN_DATABASE_URL` requis)     |
 | `npm run audit:deps`           | `npm audit` (échoue dès « high »)                                           |
@@ -47,13 +48,13 @@ npm run dev        # http://localhost:3000
 
 Le fichier `.github/workflows/ci.yml` s'exécute à chaque pull request vers `dev` ou `main`, et à chaque push sur ces branches. Il contient 5 jobs :
 
-| Job (nom affiché dans GitHub)     | Ce qu'il vérifie                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Lint, types, formatage, build`   | ESLint, TypeScript, Prettier et `next build`                                                                                                |
-| `Tests`                           | Tests unitaires Vitest (`npm run test`)                                                                                                     |
-| `Audit des dépendances`           | `npm audit --audit-level=high` : bloque si une faille « high » ou « critical » est connue                                                   |
-| `Détection de secrets (gitleaks)` | Recherche de secrets dans tout l'historique Git                                                                                             |
-| `Isolation entre cliniques (RLS)` | PostgreSQL jetable : rôles T019, `prisma migrate deploy` **en tant que `migrator`**, RLS activé et forcé, `app_user` sans droits d'écriture |
+| Job (nom affiché dans GitHub)     | Ce qu'il vérifie                                                                                                                                                                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Lint, types, formatage, build`   | ESLint, TypeScript, Prettier et `next build`                                                                                                                                                          |
+| `Tests`                           | Tests unitaires Vitest (`npm run test`)                                                                                                                                                               |
+| `Audit des dépendances`           | `npm audit --audit-level=high` : bloque si une faille « high » ou « critical » est connue                                                                                                             |
+| `Détection de secrets (gitleaks)` | Recherche de secrets dans tout l'historique Git                                                                                                                                                       |
+| `Isolation entre cliniques (RLS)` | PostgreSQL jetable : rôles T019, `prisma migrate deploy` **en tant que `migrator`**, RLS activé et forcé, puis T011 vérifie l'isolation avec un rôle applicatif, et `app_user` sans droits d'écriture |
 
 La CI n'utilise aucun secret : la base de test est créée dans le job et détruite avec lui. Les actions GitHub sont épinglées sur leur commit (SHA), et Dependabot propose chaque semaine leur mise à jour, ainsi que celle des dépendances npm, via une PR vers `dev`.
 
