@@ -94,6 +94,10 @@ GRANT USAGE ON SCHEMA public TO app_user, app_auth;
 -- pour poser les default privileges, sans hériter de ses droits en permanence.
 GRANT migrator TO CURRENT_USER WITH SET TRUE, INHERIT FALSE;
 
+-- T011 : la migration rls_policies fait « ALTER FUNCTION ... OWNER TO app_auth ».
+-- Pour cela, migrator doit pouvoir SET ROLE app_auth (sans hériter de ses droits).
+GRANT app_auth TO migrator WITH SET TRUE, INHERIT FALSE;
+
 -- Mot de passe jetable en CI uniquement (base détruite avec le job).
 DO $$
 BEGIN

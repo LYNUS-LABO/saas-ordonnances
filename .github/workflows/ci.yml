@@ -174,7 +174,8 @@ jobs:
       # Les scénarios complets (rôles, écritures) arriveront avec T013.
       - name: Vérifier l'isolation RLS avec un rôle applicatif (T011)
         if: ${{ hashFiles('prisma/schema.prisma') != '' }}
-        run: bash tests/isolation/rls-t011.sh
+        # T011 crée un rôle temporaire app_test : connexion admin, car migrator n'a pas CREATEROLE (T019).
+        run: DATABASE_URL="$ADMIN_DATABASE_URL" bash tests/isolation/rls-t011.sh
       # T019 : app_user ne doit pas avoir d'écriture implicite (SELECT seul par défaut).
       - name: Auditer les privilèges de app_user
         if: ${{ hashFiles('prisma/schema.prisma') != '' }}
