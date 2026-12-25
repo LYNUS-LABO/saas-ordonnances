@@ -1,26 +1,221 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Thème Ordo+ (charte graphique, design system « Ordo+ »).
+ * Les variables shadcn/ui (--background, --primary…) sont branchées sur les jetons de la charte.
+ * Thème sombre : suit le réglage du système (prefers-color-scheme), sans JavaScript ni flash.
+ * La variante Tailwind `dark:` suit donc aussi le système (comportement par défaut de Tailwind v4).
+ */
 
 @theme inline {
+  /* Couleurs shadcn/ui */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Barre latérale */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Graphiques (tableau de bord) */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Palette de marque (identique dans les deux thèmes) */
+  --color-brand-forest: #145c3d;
+  --color-brand-emerald: #20b86a;
+  --color-brand-mint: #ddf5e8;
+  --color-brand-pine: #18352b;
+
+  /* États : couleur du texte ou de l'icône, et fond associé (*-bg) */
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+
+  /* Typographie : Poppins pour l'interface, Montserrat pour les titres (« display » dans la charte) */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-montserrat), var(--font-poppins), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Rayons : md = boutons et champs, lg = cartes, xl = modales, full = pilules */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-3xl: 32px;
+  --radius-4xl: 40px;
+
+  /* Ombres douces teintées de vert */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 16px;
+
+  /* Surfaces : surface-100 pour l'écran, surface-card pour les cartes */
+  --background: #f4faf6;
+  --foreground: #18352b;
+  --card: #ffffff;
+  --card-foreground: #18352b;
+  --popover: #ffffff;
+  --popover-foreground: #18352b;
+
+  --primary: #145c3d;
+  --primary-hover: #0f4a31;
+  --primary-foreground: #ffffff;
+  --secondary: #ddf5e8;
+  --secondary-foreground: #145c3d;
+  --muted: #f4faf6;
+  --muted-foreground: #4f645b;
+  --accent: #ddf5e8;
+  --accent-foreground: #18352b;
+  --destructive: #b42318;
+
+  --border: #d3e3da;
+  --border-strong: #7c9187;
+  --input: #7c9187;
+  --ring: #20b86a;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18352b;
+  --sidebar-primary: #18352b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4faf6;
+  --sidebar-accent-foreground: #18352b;
+  --sidebar-border: #d3e3da;
+  --sidebar-ring: #20b86a;
+
+  --chart-1: #20b86a;
+  --chart-2: #145c3d;
+  --chart-3: #7c9187;
+  --chart-4: #b54708;
+  --chart-5: #175cd3;
+
+  --success: #0e7a47;
+  --success-bg: #e3f7ec;
+  --warning: #b54708;
+  --warning-bg: #fef0c7;
+  --danger: #b42318;
+  --danger-bg: #fee4e2;
+  --info: #175cd3;
+  --info-bg: #e0eaff;
+
+  --elevation-sm: 0 1px 2px rgb(20 92 61 / 0.08);
+  --elevation-md: 0 4px 12px rgb(20 92 61 / 0.1);
+  --elevation-lg: 0 12px 32px rgb(20 92 61 / 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+
+    --background: #0f231c;
+    --foreground: #e8f5ee;
+    --card: #17352c;
+    --card-foreground: #e8f5ee;
+    --popover: #17352c;
+    --popover-foreground: #e8f5ee;
+
+    --primary: #2fd07f;
+    --primary-hover: #5bde9c;
+    --primary-foreground: #0f231c;
+    --secondary: #1c3f33;
+    --secondary-foreground: #e8f5ee;
+    --muted: #14302a;
+    --muted-foreground: #9db3a9;
+    --accent: #1c3f33;
+    --accent-foreground: #e8f5ee;
+    --destructive: #f97066;
+
+    --border: #2a4a3e;
+    --border-strong: #6e8a7e;
+    --input: #6e8a7e;
+    --ring: #2fd07f;
+
+    --sidebar: #14302a;
+    --sidebar-foreground: #e8f5ee;
+    --sidebar-primary: #2fd07f;
+    --sidebar-primary-foreground: #0f231c;
+    --sidebar-accent: #1c3f33;
+    --sidebar-accent-foreground: #e8f5ee;
+    --sidebar-border: #2a4a3e;
+    --sidebar-ring: #2fd07f;
+
+    --chart-1: #2fd07f;
+    --chart-2: #5bde9c;
+    --chart-3: #9db3a9;
+    --chart-4: #fdb022;
+    --chart-5: #84adff;
+
+    --success: #2fd07f;
+    --success-bg: #143d2c;
+    --warning: #fdb022;
+    --warning-bg: #3d2e0f;
+    --danger: #f97066;
+    --danger-bg: #3d1a17;
+    --info: #84adff;
+    --info-bg: #16264a;
+
+    --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --elevation-md: 0 4px 12px rgb(0 0 0 / 0.45);
+    --elevation-lg: 0 12px 32px rgb(0 0 0 / 0.5);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
