@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/app-config";
-import symbole from "@/public/brand/ordo-symbole.png";
 
 /**
  * Symbole Ordo+ suivi du nom en Montserrat.
@@ -18,7 +17,7 @@ export function AppLogo({ className }: { className?: string }) {
         className,
       )}
     >
-      <Image src={symbole} alt="" width={28} height={28} priority />
+      <Image src="/brand/ordo-symbole.png" alt="" width={28} height={28} priority />
       <span className="font-heading text-xl font-extrabold tracking-tight">
         {APP_NAME.replace(/\+$/, "")}
         {APP_NAME.endsWith("+") && <span className="text-brand-emerald">+</span>}
