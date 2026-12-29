@@ -1,0 +1,56 @@
+# T019 : applique les migrations Prisma sur la base staging après chaque
+# fusion dans `dev`. Jamais sur les pull requests.
+#
+# Prérequis (Uriel) :
+#   - environnement GitHub `staging`, limité à la branche `dev` ;
+#   - secret `DIRECT_URL` = URL Session pooler du rôle `migrator`.
+# Aucun secret en clair : uniquement ${{ secrets.DIRECT_URL }}.
+name: Migrations staging
+
+on:
+  push:
+    branches: [dev]
+
+permissions: {}
+
+# Ne jamais annuler une migration en cours.
+concurrency:
+  group: migrate-staging
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: prisma migrate deploy (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Appliquer les migrations (migrator)
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          # Prisma Client n'est pas utilisé ici ; même URL pour satisfaire le schéma.
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
+        run: npx --no-install prisma migrate deploy
+
+      - name: Auditer le RLS après déploiement
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
+        run: bash tests/isolation/audit-rls.sh
+
+      - name: Auditer les privilèges de app_user
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
+        run: bash tests/isolation/audit-app-user-privs.sh
