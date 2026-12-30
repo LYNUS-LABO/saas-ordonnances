@@ -104,7 +104,7 @@ depuis du code serveur.
 
 ## Arborescence
 
-Les composants de base sont présentés sur la page `/composants` (en local et sur les previews, absente en production).
+Les composants de base sont présentés sur la page `/composants`. Elle n'est servie qu'en local (`next dev`) et sur les previews Vercel, et reste masquée partout ailleurs, production comprise (voir `lib/infra/deployment.ts`).
 
 | Dossier                  | Contenu                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------- |

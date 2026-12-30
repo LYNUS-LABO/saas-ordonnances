@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Pill, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { isDemoAllowed } from "@/lib/infra/deployment";
 import { DemoDialogs, DemoToasts } from "./_demo/demo-dialogs";
 import { DemoForm } from "./_demo/demo-form";
 import { DemoTable } from "./_demo/demo-table";
@@ -14,10 +15,11 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 /**
  * Catalogue des composants de base (T008), pour l'équipe.
- * Visible en local et sur les previews ; introuvable en production (S14 : aucune donnée fictive).
+ * Visible en local et sur les previews ; introuvable ailleurs, production comprise
+ * (S14 : aucune donnée fictive). Voir isDemoAllowed().
  */
 export default function ComposantsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  if (process.env.VERCEL_ENV === "production") notFound();
+  if (!isDemoAllowed()) notFound();
 
   return (
     <div className="flex flex-col gap-10">

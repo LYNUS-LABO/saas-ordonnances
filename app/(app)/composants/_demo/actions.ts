@@ -1,6 +1,7 @@
 "use server";
 
 import type { FormState } from "@/lib/form-state";
+import { isDemoAllowed } from "@/lib/infra/deployment";
 
 /**
  * Action de démonstration : valide la saisie et ne sauvegarde rien.
@@ -10,8 +11,8 @@ export async function enregistrerPatientDemo(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  if (process.env.VERCEL_ENV === "production") {
-    return { status: "error", message: "Démonstration indisponible en production." };
+  if (!isDemoAllowed()) {
+    return { status: "error", message: "Démonstration indisponible dans cet environnement." };
   }
 
   const values = {
