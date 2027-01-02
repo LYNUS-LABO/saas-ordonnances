@@ -104,13 +104,17 @@ depuis du code serveur.
 
 ## Arborescence
 
-| Dossier              | Contenu                                                                       |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `app/`               | Pages, layouts et Route Handlers (Next.js App Router)                         |
-| `components/ui/`     | Composants shadcn/ui, adaptés à la charte Ordo+ (`npx shadcn add …`)          |
-| `components/layout/` | Mise en page de l'espace clinique : barre latérale, en-tête, menu mobile      |
-| `server/`            | Logique métier côté serveur : Server Actions, schémas Zod, permissions, audit |
-| `lib/infra/`         | Seul endroit pour le code propre à Vercel ou à Supabase                       |
-| `prisma/`            | Schéma et migrations Prisma                                                   |
-| `tests/`             | Tests unitaires et tests d'isolation entre cliniques                          |
-| `public/`            | Fichiers statiques                                                            |
+Les composants de base sont présentés sur la page `/composants`. Elle n'est servie qu'en local (`next dev`) et sur les previews Vercel, et reste masquée partout ailleurs, production comprise (voir `lib/infra/deployment.ts`).
+
+| Dossier                  | Contenu                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `app/`                   | Pages, layouts et Route Handlers (Next.js App Router)                         |
+| `components/ui/`         | Composants shadcn/ui, adaptés à la charte Ordo+ (`npx shadcn add …`)          |
+| `components/layout/`     | Mise en page de l'espace clinique : barre latérale, en-tête, menu mobile      |
+| `components/forms/`      | Champs de formulaire, bouton d'envoi, erreurs, toasts après une Server Action |
+| `components/data-table/` | Carte de tableau, ligne vide et pagination côté serveur                       |
+| `server/`                | Logique métier côté serveur : Server Actions, schémas Zod, permissions, audit |
+| `lib/infra/`             | Seul endroit pour le code propre à Vercel ou à Supabase                       |
+| `prisma/`                | Schéma et migrations Prisma                                                   |
+| `tests/`                 | Tests unitaires et tests d'isolation entre cliniques                          |
+| `public/`                | Fichiers statiques                                                            |
